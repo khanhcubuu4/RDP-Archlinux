@@ -10,7 +10,6 @@ RUN pacman -Syu --noconfirm && \
         xorg-xinit \
         openssh \
         python \
-        python-pip \
         sudo \
         curl \
         ttf-dejavu \
@@ -20,10 +19,10 @@ RUN pacman -Syu --noconfirm && \
         zip \
         wget \
         fuse2 \
-        nasm && \
+        go && \
     pacman -Scc --noconfirm
 
-# 2. Tạo user builder để chạy makepkg (makepkg cấm root)
+# 2. Tạo user builder để chạy makepkg (makepkg không cho chạy bằng root)
 RUN useradd -m builder && \
     echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
@@ -43,10 +42,10 @@ RUN yay -S --noconfirm xrdp xorgxrdp
 USER root
 WORKDIR /
 
-# 6. Cài bore
-RUN curl -sSL https://github.com/ekzhang/bore/releases/latest/download/bore-v0.6.0-x86_64-unknown-linux-musl.tar.gz \
-    | tar xz -C /usr/local/bin && \
-    chmod +x /usr/local/bin/bore
+# 6. Tải cloudflared
+RUN curl -sSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+        -o /usr/local/bin/cloudflared && \
+    chmod +x /usr/local/bin/cloudflared
 
 # 7. Tạo user arch
 ARG USERNAME=arch
@@ -62,7 +61,7 @@ RUN ssh-keygen -A && \
     sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config && \
     sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config
 
-# 9. Copy các file của bạn
+# 9. Copy các file
 COPY proxy.py /proxy.py
 COPY index.html /var/www/index.html
 COPY entrypoint.sh /entrypoint.sh
