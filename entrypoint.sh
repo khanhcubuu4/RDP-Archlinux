@@ -1,7 +1,6 @@
 #!/bin/bash
 set -e
 
-# Đổi password nếu có secret
 if [ -n "$RDP_PASS" ]; then
     echo "arch:${RDP_PASS}" | chpasswd
 fi
@@ -9,36 +8,46 @@ if [ -n "$SSH_PASS" ]; then
     echo "arch:${SSH_PASS}" | chpasswd
 fi
 
-# Khởi động xrdp
 xrdp-sesman --nodaemon &
 sleep 1
 xrdp --nodaemon &
-
-# Khởi động SSH
 /usr/bin/sshd &
 
-# Khởi động HTTP server cho index.html + proxy
 cd /var/www
 python3 /proxy.py &
 sleep 2
 
-# Mở 3 tunnel bore
 bore local 3389 --to bore.pub > /tmp/bore-rdp.log 2>&1 &
 bore local 22 --to bore.pub > /tmp/bore-ssh.log 2>&1 &
 bore local 8080 --to bore.pub > /tmp/bore-proxy.log 2>&1 &
 
-sleep 10
+extract_port() {
+    local file="$1"
+    for i in $(seq 1 30); do
+        local p
+        p=$(grep -oiE 'bore\.pub:[0-9]+' "$file" | tail -1 | cut -d: -f2)
+        if [ -n "$p" ]; then
+            echo "$p"
+            return 0
+        fi
+        sleep 1
+    done
+    echo ""
+}
 
-RDP_PORT=$(grep -oP 'listening at bore\.pub:\K\d+' /tmp/bore-rdp.log | tail -1)
-SSH_PORT=$(grep -oP 'listening at bore\.pub:\K\d+' /tmp/bore-ssh.log | tail -1)
-PROXY_PORT=$(grep -oP 'listening at bore\.pub:\K\d+' /tmp/bore-proxy.log | tail -1)
+RDP_PORT=$(extract_port /tmp/bore-rdp.log)
+SSH_PORT=$(extract_port /tmp/bore-ssh.log)
+PROXY_PORT=$(extract_port /tmp/bore-proxy.log)
 
 echo "========================================"
 echo "RDP:   bore.pub:${RDP_PORT}  user=arch  pass=${RDP_PASS:-arch}"
 echo "SSH:   bore.pub:${SSH_PORT}  user=arch  pass=${SSH_PASS:-arch}"
 echo "PROXY: bore.pub:${PROXY_PORT}"
 echo "========================================"
+echo "--- raw bore logs ---"
+cat /tmp/bore-rdp.log
+cat /tmp/bore-ssh.log
+cat /tmp/bore-proxy.log
 echo "ENDPOINTS_READY"
 
-# Giữ container sống
 tail -f /dev/null
