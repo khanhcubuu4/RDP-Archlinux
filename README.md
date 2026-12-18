@@ -1,0 +1,2 @@
+# RDP-Archlinux
+check lisenseskey
