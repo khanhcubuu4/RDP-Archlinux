@@ -1,0 +1,41 @@
+name: Arch RDP + SSH + Proxy
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Arch image
+        run: docker build -t arch-rdp .
+
+      - name: Start Arch container with tunnels
+        run: |
+          docker run -d --name arch-rdp \
+            --privileged \
+            --network host \
+            -e RDP_PASS="${{ secrets.RDP_PASS }}" \
+            -e SSH_PASS="${{ secrets.SSH_PASS }}" \
+            arch-rdp
+
+      - name: Wait for bore endpoints
+        run: |
+          for i in $(seq 1 90); do
+            if docker logs arch-rdp 2>&1 | grep -q "ENDPOINTS_READY"; then
+              docker logs arch-rdp 2>&1 | grep -E "RDP:|SSH:|PROXY:"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "=== FULL LOG ==="
+          docker logs arch-rdp
+          exit 1
+
+      - name: Keep alive
+        run: sleep 350m
