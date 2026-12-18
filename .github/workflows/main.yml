@@ -28,12 +28,12 @@ jobs:
         run: |
           for i in $(seq 1 90); do
             if docker logs arch-rdp 2>&1 | grep -q "ENDPOINTS_READY"; then
-              docker logs arch-rdp 2>&1 | grep -E "RDP:|SSH:|PROXY:"
+              docker logs arch-rdp 2>&1 | tail -40
               exit 0
             fi
             sleep 2
           done
-          echo "=== FULL LOG ==="
+          echo "=== TIMEOUT, FULL LOG ==="
           docker logs arch-rdp
           exit 1
 
