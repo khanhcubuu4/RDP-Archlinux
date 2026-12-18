@@ -24,11 +24,11 @@ jobs:
             -e SSH_PASS="${{ secrets.SSH_PASS }}" \
             arch-rdp
 
-      - name: Wait for bore endpoints
+      - name: Wait for tunnel URLs
         run: |
-          for i in $(seq 1 90); do
+          for i in $(seq 1 120); do
             if docker logs arch-rdp 2>&1 | grep -q "ENDPOINTS_READY"; then
-              docker logs arch-rdp 2>&1 | tail -40
+              docker logs arch-rdp 2>&1 | sed -n '/=== CONNECTION INFO ===/,/ENDPOINTS_READY/p'
               exit 0
             fi
             sleep 2
