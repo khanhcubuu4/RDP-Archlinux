@@ -23,9 +23,11 @@ bore local 8080 --to bore.pub > /tmp/bore-proxy.log 2>&1 &
 
 extract_port() {
     local file="$1"
-    for i in $(seq 1 30); do
+    for i in $(seq 1 40); do
+        # bore in "Listening on bore.pub:XXXXX" hoặc "listening at bore.pub:XXXXX"
         local p
-        p=$(grep -oiE 'bore\.pub:[0-9]+' "$file" | tail -1 | cut -d: -f2)
+        p=$(grep -iE 'listen(ing)? (on|at) bore\.pub:[0-9]+' "$file" \
+            | grep -oiE 'bore\.pub:[0-9]+' | tail -1 | cut -d: -f2)
         if [ -n "$p" ]; then
             echo "$p"
             return 0
