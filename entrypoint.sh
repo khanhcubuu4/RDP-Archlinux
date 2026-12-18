@@ -1,12 +1,10 @@
 #!/bin/bash
 set -e
 
-if [ -n "$RDP_PASS" ]; then
-    echo "arch:${RDP_PASS}" | chpasswd
-fi
-if [ -n "$SSH_PASS" ]; then
-    echo "arch:${SSH_PASS}" | chpasswd
-fi
+# Dùng chung một mật khẩu cho cả RDP và SSH
+PASS="${SSH_PASS:-${RDP_PASS:-arch}}"
+echo "arch:${PASS}" | chpasswd
+echo "Password for user 'arch' has been set (length=${#PASS})"
 
 # Khởi động xrdp
 xrdp-sesman --nodaemon &
@@ -49,12 +47,7 @@ echo "RDP_URL=${RDP_URL}"
 echo "SSH_URL=${SSH_URL}"
 echo "PROXY_URL=${PROXY_URL}"
 echo "USER=arch"
-echo "RDP_PASS=${RDP_PASS:-arch}"
-echo "SSH_PASS=${SSH_PASS:-arch}"
-echo "=== RAW CLOUDFLARED LOGS ==="
-cat /tmp/cf-rdp.log
-cat /tmp/cf-ssh.log
-cat /tmp/cf-proxy.log
+echo "PASS=${PASS}"
 echo "ENDPOINTS_READY"
 
 tail -f /dev/null
